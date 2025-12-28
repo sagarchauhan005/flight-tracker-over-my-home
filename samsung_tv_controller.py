@@ -5,6 +5,8 @@ import base64
 import time
 import socket
 import ssl
+import os
+import sys
 
 class SamsungTVController:
     def __init__(self, ip, name="PythonRemote"):
@@ -191,7 +193,14 @@ def get_local_ip():
 
 if __name__ == '__main__':
     # --- Configuration ---
-    TV_IP = "192.168.1.3"
+    # Get TV IP from environment variable or prompt user
+    TV_IP = os.getenv('TV_IP', '')
+    if not TV_IP:
+        TV_IP = input("Enter your Samsung TV IP address: ").strip()
+        if not TV_IP:
+            print("TV IP is required. Set TV_IP environment variable or enter it when prompted.")
+            sys.exit(1)
+    
     LOCAL_IP = get_local_ip()
     DASHBOARD_URL = f"http://{LOCAL_IP}:8000/dashboard.html"
 

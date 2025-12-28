@@ -32,8 +32,8 @@ def send_test_flight():
         "speed_knots": 180,
         "distance_nm": 2.5,  # Close by
         "heading": 90,
-        "latitude": 28.7040,
-        "longitude": 77.4170
+        "latitude": float(os.getenv('YOUR_LAT', '0.0')),
+        "longitude": float(os.getenv('YOUR_LON', '0.0'))
     }
     
     print("=" * 60)

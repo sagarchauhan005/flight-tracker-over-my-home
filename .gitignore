@@ -25,6 +25,13 @@ flights_history.json
 message.txt
 tv_token.txt
 
+# Credentials and sensitive files
+opensky_credentials.json
+.env
+.env.local
+*.key
+*.pem
+
 # IDE
 .vscode/
 .idea/

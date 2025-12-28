@@ -35,8 +35,12 @@ def load_credentials():
 
 CLIENT_ID, CLIENT_SECRET = load_credentials()
 
-YOUR_LAT = float(os.getenv('YOUR_LAT', '28.7036025'))
-YOUR_LON = float(os.getenv('YOUR_LON', '77.4167825'))
+# Location coordinates - MUST be set via environment variables
+YOUR_LAT = float(os.getenv('YOUR_LAT', '0.0'))
+YOUR_LON = float(os.getenv('YOUR_LON', '0.0'))
+if YOUR_LAT == 0.0 or YOUR_LON == 0.0:
+    print("WARNING: YOUR_LAT and YOUR_LON must be set via environment variables!")
+    print("Set them in .env file or as environment variables before running.")
 SEARCH_RADIUS_NM = int(os.getenv('SEARCH_RADIUS_NM', '20'))  # Increased to detect flights earlier
 CHECK_INTERVAL_SECONDS = int(os.getenv('CHECK_INTERVAL_SECONDS', '10'))  # Check more frequently for low-altitude flights
 START_HOUR = int(os.getenv('START_HOUR', '8'))

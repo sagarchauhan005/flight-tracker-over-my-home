@@ -401,10 +401,12 @@
 
     <script>
         // Configuration
-        const WEATHER_API_KEY = 'YOUR_OPENWEATHERMAP_API_KEY';
-        const CITY = 'Ghaziabad';
-        const YOUR_LAT = 28.7036025;
-        const YOUR_LON = 77.4167825;
+        // Configuration - should be set via environment or config
+        const WEATHER_API_KEY = 'YOUR_OPENWEATHERMAP_API_KEY'; // Set via environment
+        const CITY = 'Your City'; // Set via environment or config
+        // Location coordinates - should be loaded from server config
+        const YOUR_LAT = 0.0; // Will be set from server/config
+        const YOUR_LON = 0.0; // Will be set from server/config
 
         let lastAnnouncedFlight = null;
         let isAnimating = false;

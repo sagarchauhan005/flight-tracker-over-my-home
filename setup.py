@@ -80,10 +80,17 @@ def create_env_file():
     
     # Location
     print("\n2. Your Location")
-    lat = input("   Enter your latitude (default: 28.7036025): ").strip()
-    env_vars['YOUR_LAT'] = lat if lat else '28.7036025'
-    lon = input("   Enter your longitude (default: 77.4167825): ").strip()
-    env_vars['YOUR_LON'] = lon if lon else '77.4167825'
+    print("   ⚠️  Location coordinates are required for flight tracking!")
+    lat = input("   Enter your latitude (e.g., 40.7128 for New York): ").strip()
+    if not lat:
+        print("   ERROR: Latitude is required. Please enter your location coordinates.")
+        sys.exit(1)
+    env_vars['YOUR_LAT'] = lat
+    lon = input("   Enter your longitude (e.g., -74.0060 for New York): ").strip()
+    if not lon:
+        print("   ERROR: Longitude is required. Please enter your location coordinates.")
+        sys.exit(1)
+    env_vars['YOUR_LON'] = lon
     
     # Flight tracking settings
     print("\n3. Flight Tracking Settings")

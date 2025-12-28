@@ -62,9 +62,9 @@ Create a `.env` file (or use `setup.py`) with the following variables:
 OPENSKY_CLIENT_ID=your-client-id
 OPENSKY_CLIENT_SECRET=your-client-secret
 
-# Your Location
-YOUR_LAT=28.7036025
-YOUR_LON=77.4167825
+# Your Location (REQUIRED - get coordinates from https://www.latlong.net/)
+YOUR_LAT=0.0
+YOUR_LON=0.0
 
 # Flight Tracking Settings
 SEARCH_RADIUS_NM=10
@@ -74,7 +74,7 @@ END_HOUR=20
 MIN_ALTITUDE_FT=3000
 
 # TV Controller (Optional)
-TV_IP=192.168.1.3
+TV_IP=                    # Leave empty for auto-discovery
 TV_AUTO_ENABLED=false
 
 # Weather API (Optional)
@@ -83,13 +83,15 @@ OPENWEATHERMAP_API_KEY=your-key-here
 
 ### Using OpenSky Credentials File
 
-Alternatively, you can use `opensky_credentials.json`:
+Alternatively, you can use `opensky_credentials.json` (copy from `opensky_credentials.json.example`):
 ```json
 {
   "clientId": "your-client-id",
   "clientSecret": "your-client-secret"
 }
 ```
+
+**Note:** The `opensky_credentials.json` file is git-ignored for security. Copy the example file and add your credentials.
 
 ## Services
 
@@ -120,7 +122,7 @@ The TV controller **automatically discovers** Samsung TVs on your network and la
 ```bash
 ./enable_tv.sh
 # Or with TV IP:
-./enable_tv.sh 192.168.1.100
+# TV IP will be auto-discovered, or set TV_IP in .env
 ```
 
 **Option 2: Manual setup**
@@ -157,8 +159,8 @@ docker compose logs -f tv-controller
 **Environment Variables:**
 ```bash
 TV_AUTO_ENABLED=true          # Enable TV auto-launch
-TV_IP=192.168.1.100          # Optional: Manual TV IP (auto-discovered if not set)
-DASHBOARD_HOST=192.168.1.50  # Optional: Server IP (auto-detected if not set)
+TV_IP=                    # Optional: Manual TV IP (auto-discovered if not set)
+DASHBOARD_HOST=           # Optional: Server IP (auto-detected if not set)
 TV_CHECK_INTERVAL=5          # Seconds between flight checks (default: 5)
 ```
 
