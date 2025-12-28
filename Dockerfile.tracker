@@ -1,0 +1,24 @@
+# Use an official Python runtime as a parent image
+FROM python:3.9-slim
+
+# Set the working directory in the container
+WORKDIR /app
+
+# Copy the requirements file into the container
+COPY requirements.txt .
+
+# Install any needed packages specified in requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy necessary files
+COPY flight_tracker.py .
+COPY opensky_credentials.json* .
+COPY flight_history.py .
+COPY educational_content.py .
+
+# Health check
+HEALTHCHECK --interval=60s --timeout=10s --retries=3 \
+  CMD python -c "import os; exit(0 if os.path.exists('/app/flight.json') else 1)" || exit 1
+
+# Run flight_tracker.py when the container launches
+CMD ["python", "-u", "flight_tracker.py"]

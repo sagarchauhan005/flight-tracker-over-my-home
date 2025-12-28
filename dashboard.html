@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Tracker for Kids</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive, sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            margin: 0;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            color: #FFD700;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .card h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        #message-box {
+            width: 80%;
+        }
+
+        #message-text {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        #map-container {
+            height: 400px;
+            width: 90%;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            font-size: 1.5em;
+        }
+
+        #clock {
+            text-align: left;
+        }
+
+        #weather {
+            text-align: right;
+        }
+
+        /* Flight Animation Overlay */
+        #flight-animation-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: opacity 1s ease-in-out;
+            opacity: 0;
+        }
+
+        #flight-animation-overlay.day {
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #FFE4B5 100%);
+            color: #333;
+        }
+
+        #flight-animation-overlay.night {
+            background: linear-gradient(to bottom, #000033 0%, #1a1a4a 50%, #000000 100%);
+            color: #fff;
+        }
+
+        @keyframes fly-journey {
+            0% { 
+                left: -5%; 
+                transform: rotate(-5deg) scale(0.8);
+                opacity: 0.6;
+            }
+            10% {
+                transform: rotate(0deg) scale(1.0);
+                opacity: 0.9;
+            }
+            25% {
+                transform: rotate(3deg) scale(1.2);
+                opacity: 1;
+            }
+            50% {
+                transform: rotate(-2deg) scale(1.4);
+                opacity: 1;
+                left: 50%;
+            }
+            75% {
+                transform: rotate(2deg) scale(1.2);
+                opacity: 1;
+            }
+            90% {
+                transform: rotate(0deg) scale(1.0);
+                opacity: 0.9;
+            }
+            100% { 
+                left: 105%; 
+                transform: rotate(8deg) scale(0.7);
+                opacity: 0.4;
+            }
+        }
+        
+        @keyframes journey-path {
+            0% { 
+                width: 0%; 
+                opacity: 0.3;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            50% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% { 
+                width: 100%; 
+                opacity: 0.3;
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #anim-plane {
+            position: absolute;
+            top: 20%;
+            font-size: 18vw;
+            animation: fly-journey 25s linear forwards, float 2s ease-in-out infinite;
+            filter: drop-shadow(8px 8px 15px rgba(0,0,0,0.7));
+            z-index: 10001;
+        }
+        
+        #journey-path {
+            position: absolute;
+            bottom: 25%;
+            left: 0;
+            height: 6px;
+            background: linear-gradient(to right, 
+                rgba(255,255,255,0.2) 0%,
+                rgba(255,255,255,0.9) 20%,
+                rgba(255,255,255,1) 50%,
+                rgba(255,255,255,0.9) 80%,
+                rgba(255,255,255,0.2) 100%);
+            animation: journey-path 25s linear forwards;
+            z-index: 10000;
+            box-shadow: 0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.4);
+        }
+
+        #anim-clouds {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50px;
+            opacity: 0.6;
+        }
+
+        .cloud:before,
+        .cloud:after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50px;
+        }
+
+        #anim-content {
+            position: absolute;
+            bottom: 10%;
+            text-align: center;
+            width: 95%;
+            animation: fade-in-up 1s ease-out forwards;
+            z-index: 10002;
+        }
+
+        #anim-content h2 {
+            font-size: 5vw;
+            margin: 15px 0;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.7);
+            animation: pulse 2s ease-in-out infinite;
+            font-weight: bold;
+        }
+
+        #anim-content .flight-info {
+            font-size: 3vw;
+            margin: 12px 0;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.6);
+            font-weight: 600;
+        }
+
+        #anim-content .educational {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            padding: 25px;
+            margin-top: 25px;
+            color: #333;
+            font-size: 2.5vw;
+            box-shadow: 0 6px 30px rgba(0,0,0,0.4);
+            border: 3px solid rgba(255, 215, 0, 0.5);
+        }
+
+        #anim-content .educational h3 {
+            color: #667eea;
+            font-size: 1.3em;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Speech Text Overlay */
+        #speech-text-overlay {
+            position: fixed;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #FFD700;
+            padding: 40px 60px;
+            border-radius: 25px;
+            font-size: 3.5vw;
+            font-weight: bold;
+            text-align: center;
+            z-index: 20000;
+            display: none;
+            max-width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 30px rgba(255,215,0,0.5);
+            border: 4px solid #FFD700;
+            animation: speechPulse 2s ease-in-out infinite;
+            line-height: 1.4;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        @keyframes speechPulse {
+            0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 30px rgba(255,215,0,0.5); }
+            50% { transform: translateX(-50%) scale(1.03); box-shadow: 0 15px 50px rgba(0,0,0,0.9), 0 0 40px rgba(255,215,0,0.7); }
+        }
+        
+        /* Speech text inside animation overlay */
+        #anim-speech-text {
+            position: absolute;
+            bottom: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #FFD700;
+            padding: 35px 55px;
+            border-radius: 25px;
+            font-size: 3.5vw;
+            font-weight: bold;
+            text-align: center;
+            z-index: 10003;
+            max-width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 30px rgba(255,215,0,0.5);
+            border: 4px solid #FFD700;
+            line-height: 1.4;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            animation: fade-in-up 1s ease-out forwards, speechPulse 2s ease-in-out infinite 1s;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <audio id="notification-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIGWi77+efTRAMUKfj8LZjHAY4kdfyzHksBSR3x/DdkEAKFF606euoVRQKRp/g8r5sIQUrgc7y2Yk2CBlo" type="audio/wav">
+    </audio>
+
+    <!-- Flight Animation Overlay -->
+    <div id="flight-animation-overlay">
+        <div id="anim-clouds"></div>
+        <div id="journey-path"></div>
+        <div id="anim-plane">✈️</div>
+        <div id="anim-content">
+            <h2 id="anim-flight-name"></h2>
+            <div class="flight-info" id="anim-airline"></div>
+            <div class="flight-info" id="anim-aircraft"></div>
+            <div class="flight-info" id="anim-speed"></div>
+            <div class="flight-info" id="anim-distance"></div>
+            <div class="educational" id="anim-educational">
+                <h3>Did You Know?</h3>
+                <p id="anim-fact"></p>
+            </div>
+        </div>
+        <!-- Speech text inside animation overlay - always visible during animation -->
+        <div id="anim-speech-text"></div>
+    </div>
+    
+    <!-- Speech Text Overlay (shown when audio doesn't work, outside animation) -->
+    <div id="speech-text-overlay"></div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard-content">
+        <header class="header">
+            <h1>🛫 Flight Tracker 🛫</h1>
+        </header>
+
+        <div class="main-content">
+            <div class="card" id="message-box">
+                <h2>📝 Message of the Day</h2>
+                <p id="message-text">Have an amazing day! ✨</p>
+            </div>
+
+            <div class="card">
+                <h2>🗺️ Flight Map</h2>
+                <div id="map-container"></div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div id="clock"></div>
+            <div id="weather">Loading weather...</div>
+        </footer>
+    </div>
+
+    <script>
+        // Configuration
+        const WEATHER_API_KEY = 'YOUR_OPENWEATHERMAP_API_KEY';
+        const CITY = 'Ghaziabad';
+        const YOUR_LAT = 28.7036025;
+        const YOUR_LON = 77.4167825;
+
+        let lastAnnouncedFlight = null;
+        let isAnimating = false;
+        let map = null;
+        let flightMarker = null;
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map-container').setView([YOUR_LAT, YOUR_LON], 8);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+
+            // Add home marker
+            L.marker([YOUR_LAT, YOUR_LON])
+                .addTo(map)
+                .bindPopup('🏠 Your Home')
+                .openPopup();
+        }
+
+        // Create clouds for animation
+        function createClouds() {
+            const cloudsContainer = document.getElementById('anim-clouds');
+            cloudsContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                cloud.style.width = (Math.random() * 100 + 50) + 'px';
+                cloud.style.height = (Math.random() * 60 + 30) + 'px';
+                cloud.style.left = Math.random() * 100 + '%';
+                cloud.style.top = (Math.random() * 40 + 10) + '%';
+                cloud.style.animation = `float ${Math.random() * 3 + 2}s ease-in-out infinite`;
+                cloud.style.animationDelay = Math.random() * 2 + 's';
+                cloudsContainer.appendChild(cloud);
+            }
+        }
+
+        // Update clock
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const dateString = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+            document.getElementById('clock').innerHTML = `<div>🕐 ${timeString}</div><div>📅 ${dateString}</div>`;
+        }
+
+        // Update weather
+        async function updateWeather() {
+            if (WEATHER_API_KEY === 'YOUR_OPENWEATHERMAP_API_KEY') {
+                document.getElementById('weather').innerHTML = '🌤️ Weather: Set API key';
+                return;
+            }
+            try {
+                const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${CITY}&appid=${WEATHER_API_KEY}&units=metric`);
+                const data = await response.json();
+                const temp = Math.round(data.main.temp);
+                const desc = data.weather[0].description;
+                document.getElementById('weather').innerHTML = `🌤️ ${temp}°C - ${desc}`;
+            } catch (error) {
+                document.getElementById('weather').innerHTML = '🌤️ Weather: Error';
+            }
+        }
+
+        // Update message
+        async function updateMessage() {
+            try {
+                const response = await fetch('/message.txt?t=' + new Date().getTime());
+                if (response.ok) {
+                    const text = await response.text();
+                    document.getElementById('message-text').innerText = text;
+                }
+            } catch (error) {
+                // Keep default message
+            }
+        }
+
+        // Flight history removed - not needed
+
+        // Text to speech - ALWAYS use server-side TTS for TV browsers (more reliable)
+        let currentAudio = null;
+        let userHasInteracted = false;
+        
+        // Track user interaction (click, touch, etc.)
+        document.addEventListener('click', () => { userHasInteracted = true; }, { once: true });
+        document.addEventListener('touchstart', () => { userHasInteracted = true; }, { once: true });
+        
+        function speak(text, lang = 'en-US', forcePlay = false) {
+            // Always use server-side TTS for reliable audio on TV browsers
+            console.log('Speaking:', text.substring(0, 50) + '...', 'userInteracted:', userHasInteracted || forcePlay);
+            speakViaServer(text, userHasInteracted || forcePlay);
+            
+            // Also try browser speech as backup (but server-side is primary)
+            if ('speechSynthesis' in window) {
+                try {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = lang;
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1.1;
+                    utterance.volume = 1.0;
+                    // Don't cancel server audio, just let both play if browser supports it
+                } catch (e) {
+                    // Browser speech failed, but server-side should work
+                }
+            }
+        }
+        
+        // Server-side TTS - PRIMARY method for TV browsers
+        function speakViaServer(text, userInteracted = false) {
+            // Stop any currently playing audio
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.src = '';
+                currentAudio = null;
+            }
+            
+            // Show text immediately (visual feedback)
+            showSpeechText(text);
+            
+            console.log('Requesting TTS audio for:', text.substring(0, 50));
+            
+            // Create audio element for server-generated speech
+            const audioUrl = `/tts?text=${encodeURIComponent(text)}&t=${Date.now()}`;
+            const audio = new Audio();
+            audio.crossOrigin = 'anonymous';
+            audio.volume = 1.0;
+            audio.preload = 'auto';
+            currentAudio = audio;
+            
+            // Add comprehensive event handlers for debugging
+            audio.onloadstart = () => {
+                console.log('🔄 Audio loading started...');
+            };
+            
+            audio.onloadedmetadata = () => {
+                console.log('📊 Audio metadata loaded, duration:', audio.duration);
+            };
+            
+            audio.onloadeddata = () => {
+                console.log('✅ Audio data loaded, ready state:', audio.readyState);
+            };
+            
+            audio.oncanplay = () => {
+                console.log('▶️ Audio can play, ready state:', audio.readyState);
+            };
+            
+            audio.oncanplaythrough = () => {
+                console.log('✅✅ Audio can play through completely');
+            };
+            
+            audio.onplay = () => {
+                console.log('🔊 Audio playing:', text.substring(0, 50));
+            };
+            
+            audio.onplaying = () => {
+                console.log('▶️▶️ Audio is playing');
+            };
+            
+            audio.onpause = () => {
+                console.log('⏸️ Audio paused');
+            };
+            
+            audio.onended = () => {
+                console.log('✅ Audio finished playing');
+                currentAudio = null;
+            };
+            
+            audio.onerror = (e) => {
+                console.error('❌ Audio error:', {
+                    error: audio.error,
+                    code: audio.error ? audio.error.code : 'unknown',
+                    message: audio.error ? audio.error.message : 'unknown',
+                    networkState: audio.networkState,
+                    readyState: audio.readyState
+                });
+                // Text is already showing, so user can still read it
+                currentAudio = null;
+            };
+            
+            audio.onstalled = () => {
+                console.warn('⚠️ Audio stalled');
+            };
+            
+            audio.onwaiting = () => {
+                console.warn('⏳ Audio waiting for data');
+            };
+            
+            // Set source and play
+            audio.src = audioUrl;
+            
+            // Play the audio - with retry logic
+            const playAudio = () => {
+                console.log('Attempting to play audio, readyState:', audio.readyState, 'userInteracted:', userInteracted);
+                const playPromise = audio.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        console.log('✅✅ Audio playback started successfully');
+                    }).catch(e => {
+                        console.warn('⚠️ Autoplay blocked or error:', e);
+                        // If user hasn't interacted, show a play button
+                        if (!userInteracted) {
+                            showAudioPlayButton(audio, text);
+                        } else {
+                            // User has interacted, try again
+                            setTimeout(() => {
+                                console.log('Retrying audio play after user interaction...');
+                                audio.play().catch(err => {
+                                    console.error('❌ Audio playback failed after retry:', err);
+                                });
+                            }, 500);
+                        }
+                    });
+                }
+            };
+            
+            // Wait for audio to be ready
+            if (audio.readyState >= 2) { // HAVE_CURRENT_DATA
+                playAudio();
+            } else {
+                // Wait for data to load
+                audio.addEventListener('canplay', playAudio, { once: true });
+                audio.addEventListener('loadeddata', playAudio, { once: true });
+                // Also try after metadata loads
+                audio.addEventListener('loadedmetadata', () => {
+                    if (audio.readyState >= 2) {
+                        playAudio();
+                    }
+                }, { once: true });
+            }
+        }
+        
+        // Show a play button if autoplay is blocked
+        function showAudioPlayButton(audio, text) {
+            const overlay = document.getElementById('flight-animation-overlay');
+            if (!overlay) return;
+            
+            // Remove existing button if any
+            const existingBtn = document.getElementById('audio-play-btn');
+            if (existingBtn) existingBtn.remove();
+            
+            const btn = document.createElement('button');
+            btn.id = 'audio-play-btn';
+            btn.innerHTML = '🔊 Play Audio';
+            btn.style.cssText = `
+                position: absolute;
+                bottom: 30%;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 20px 40px;
+                font-size: 3vw;
+                background: #FFD700;
+                color: #000;
+                border: 4px solid #fff;
+                border-radius: 15px;
+                cursor: pointer;
+                z-index: 20000;
+                font-weight: bold;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+            `;
+            
+            btn.onclick = () => {
+                audio.play().then(() => {
+                    console.log('✅ Audio playing after button click');
+                    btn.remove();
+                }).catch(e => {
+                    console.error('Audio play failed:', e);
+                });
+            };
+            
+            overlay.appendChild(btn);
+        }
+        
+        // Show speech as text - always show during animation
+        function showSpeechText(text) {
+            // Show in animation overlay (always visible during flight animation)
+            const animSpeechDiv = document.getElementById('anim-speech-text');
+            if (animSpeechDiv) {
+                animSpeechDiv.textContent = text;
+                animSpeechDiv.style.display = 'block';
+                console.log('Speech text displayed in animation:', text.substring(0, 50));
+            }
+            
+            // Also show in fixed overlay (backup)
+            const speechDiv = document.getElementById('speech-text-overlay');
+            if (speechDiv) {
+                speechDiv.textContent = text;
+                speechDiv.style.display = 'block';
+            }
+            
+            // Hide after animation completes (25 seconds)
+            const duration = 25000; // Match animation duration
+            setTimeout(() => {
+                if (animSpeechDiv) animSpeechDiv.style.display = 'none';
+                if (speechDiv) speechDiv.style.display = 'none';
+            }, duration);
+        }
+        
+        // Initialize speech on page load (for TV browsers that need user interaction)
+        function initializeSpeech() {
+            // Try to enable speech by playing a silent audio (workaround for TV browsers)
+            try {
+                const testUtterance = new SpeechSynthesisUtterance('');
+                testUtterance.volume = 0;
+                speechSynthesis.speak(testUtterance);
+                speechSynthesis.cancel();
+                console.log('Speech API initialized');
+            } catch (e) {
+                console.log('Speech API initialization failed:', e);
+            }
+        }
+        
+        // Call on page load
+        window.addEventListener('load', initializeSpeech);
+
+        // Trigger flight animation
+        async function triggerFlightAnimation(flight) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const overlay = document.getElementById('flight-animation-overlay');
+            const dashboard = document.getElementById('dashboard-content');
+
+            // Set day/night theme
+            const hour = new Date().getHours();
+            overlay.className = (hour > 6 && hour < 19) ? 'day' : 'night';
+
+            // Create clouds
+            createClouds();
+
+            // Populate flight info
+            document.getElementById('anim-flight-name').innerText = `Flight ${flight.flight_name || 'Unknown'}`;
+            document.getElementById('anim-airline').innerText = `✈️ ${flight.airline || 'Unknown Airline'}`;
+            document.getElementById('anim-aircraft').innerText = `🛩️ ${flight.aircraft_type || 'Unknown Aircraft'}`;
+            
+            if (flight.speed_knots) {
+                const speedMph = Math.round(flight.speed_knots * 1.15078);
+                document.getElementById('anim-speed').innerText = `⚡ Flying at ${speedMph} miles per hour - super fast!`;
+            } else {
+                document.getElementById('anim-speed').innerText = '⚡ Flying very fast!';
+            }
+
+            if (flight.distance_nm) {
+                const distanceMiles = Math.round(flight.distance_nm * 1.15078);
+                document.getElementById('anim-distance').innerText = `📍 ${distanceMiles} miles away`;
+            } else {
+                document.getElementById('anim-distance').innerText = '📍 Flying nearby!';
+            }
+
+            // Get educational content
+            try {
+                const eduResponse = await fetch('/educational-content', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(flight)
+                });
+                if (eduResponse.ok) {
+                    const edu = await eduResponse.json();
+                    document.getElementById('anim-fact').innerText = edu.fact || 'Airplanes are amazing!';
+                } else {
+                    // Fallback educational content
+                    const facts = [
+                        'Airplanes can fly faster than cars!',
+                        'Some airplanes can carry hundreds of people!',
+                        'Pilots are special people who fly airplanes!'
+                    ];
+                    document.getElementById('anim-fact').innerText = facts[Math.floor(Math.random() * facts.length)];
+                }
+            } catch (error) {
+                document.getElementById('anim-fact').innerText = 'Airplanes help people travel around the world!';
+            }
+
+            // Show overlay
+            dashboard.style.transition = 'opacity 0.5s';
+            dashboard.style.opacity = 0.1;
+            overlay.style.display = 'flex';
+            setTimeout(() => {
+                overlay.style.opacity = 1;
+            }, 100);
+
+            // Play sound
+            try {
+                document.getElementById('notification-sound').play();
+            } catch (e) {
+                console.log('Could not play sound:', e);
+            }
+
+            // Enhanced automatic speech about the flight journey
+            const distanceMiles = flight.distance_nm ? Math.round(flight.distance_nm * 1.15078) : null;
+            const speedMph = flight.speed_knots ? Math.round(flight.speed_knots * 1.15078) : null;
+            const altitude = flight.altitude || 0;
+            
+            // Build comprehensive speech about the flight
+            let speechText = `Look up! A ${flight.airline || 'beautiful'} flight, ${flight.flight_name || 'airplane'}, is flying towards us! `;
+            
+            if (distanceMiles) {
+                if (distanceMiles < 2) {
+                    speechText += `It's very close, just ${distanceMiles} mile${distanceMiles === 1 ? '' : 's'} away! `;
+                } else if (distanceMiles < 5) {
+                    speechText += `It's ${distanceMiles} miles away and getting closer! `;
+                } else {
+                    speechText += `It's ${distanceMiles} miles away and coming this way! `;
+                }
+            }
+            
+            if (altitude) {
+                if (altitude < 500) {
+                    speechText += `It's flying very low at ${altitude} feet - that's just above our building! `;
+                } else if (altitude < 1000) {
+                    speechText += `It's flying low at ${altitude} feet - watch it go by! `;
+                } else {
+                    speechText += `It's flying at ${altitude} feet above the ground. `;
+                }
+            }
+            
+            if (speedMph) {
+                speechText += `It's moving super fast at ${speedMph} miles per hour! `;
+            }
+            
+            if (flight.aircraft_type && flight.aircraft_type !== 'Unknown Aircraft') {
+                speechText += `This is a ${flight.aircraft_type}. `;
+            }
+            
+            speechText += `Watch it fly across the sky from left to right!`;
+            
+            // Make overlay clickable to enable audio (user interaction required for TV browsers)
+            overlay.style.cursor = 'pointer';
+            const overlayClickHandler = () => {
+                userHasInteracted = true;
+                console.log('User clicked overlay - audio enabled');
+                overlay.style.cursor = 'default';
+                // Try to play any pending audio
+                if (currentAudio && currentAudio.paused) {
+                    currentAudio.play().catch(e => console.error('Audio play failed:', e));
+                }
+            };
+            overlay.addEventListener('click', overlayClickHandler, { once: true });
+            
+            // Speak automatically - multiple announcements during the journey
+            // Use server-side TTS for reliable audio on TV
+            // Note: Audio will need user interaction (click on overlay) to play on TV browsers
+            setTimeout(() => {
+                console.log('Starting flight announcement...');
+                // Speak using server-side TTS (reliable for TV browsers)
+                // Force play attempt - if blocked, play button will appear
+                speak(speechText, 'en-US', true);
+                // Also show text overlay for visual reference
+                showSpeechText(speechText);
+            }, 2000);
+            
+            // Additional announcement mid-journey
+            setTimeout(() => {
+                if (distanceMiles && distanceMiles < 3) {
+                    const closeText = `The plane is getting very close now! Look up!`;
+                    speak(closeText, 'en-US');
+                    showSpeechText(closeText);
+                } else {
+                    // Encourage watching mid-journey
+                    const midText = `Watch the plane fly across the sky!`;
+                    speak(midText, 'en-US');
+                    showSpeechText(midText);
+                }
+            }, 12000);
+
+            // Update map if we have coordinates
+            if (flight.latitude && flight.longitude && map) {
+                if (flightMarker) {
+                    map.removeLayer(flightMarker);
+                }
+                flightMarker = L.marker([flight.latitude, flight.longitude])
+                    .addTo(map)
+                    .bindPopup(`${flight.flight_name || 'Flight'}<br>${flight.aircraft_type || ''}`)
+                    .openPopup();
+                map.setView([flight.latitude, flight.longitude], 10);
+            }
+
+            // End animation after 25 seconds (full journey)
+            setTimeout(() => {
+                overlay.style.opacity = 0;
+                dashboard.style.opacity = 1;
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    // Reset animation elements
+                    document.getElementById('anim-plane').style.animation = 'none';
+                    document.getElementById('journey-path').style.animation = 'none';
+                    setTimeout(() => {
+                        document.getElementById('anim-plane').style.animation = '';
+                        document.getElementById('journey-path').style.animation = '';
+                    }, 100);
+                    isAnimating = false;
+                }, 1000);
+            }, 25000);
+        }
+
+        // Update flight info
+        async function updateFlightInfo() {
+            if (isAnimating) return;
+            try {
+                const response = await fetch('/flight.json?t=' + new Date().getTime());
+                if (!response.ok) throw new Error('File not found');
+                const flight = await response.json();
+
+                const flightTime = new Date(flight.timestamp);
+                const now = new Date();
+                const timeDiff = (now - flightTime) / 1000; // seconds
+
+                if (flight && timeDiff < 180) { // Within 3 minutes (longer window for low-altitude flights)
+                    if (flight.icao_hex !== lastAnnouncedFlight) {
+                        lastAnnouncedFlight = flight.icao_hex;
+                        triggerFlightAnimation(flight);
+                    }
+                } else {
+                    lastAnnouncedFlight = null;
+                }
+            } catch (error) {
+                // No flight data yet
+            }
+        }
+
+        // Educational content endpoint (client-side fallback)
+        async function getEducationalContent(flight) {
+            // This would normally come from the server, but we'll use a simple client-side version
+            const aircraftType = (flight.aircraft_type || '').toLowerCase();
+            let fact = 'Airplanes are amazing machines that can fly in the sky!';
+            
+            if (aircraftType.includes('boeing')) {
+                fact = 'Boeing makes big airplanes that can carry lots of people!';
+            } else if (aircraftType.includes('airbus')) {
+                fact = 'Airbus makes super big airplanes with two floors!';
+            }
+            
+            return { fact };
+        }
+
+        // Initialize
+        initMap();
+        updateClock();
+        updateWeather();
+        updateMessage();
+        updateFlightInfo();
+
+        // Set up intervals
+        setInterval(updateClock, 1000);
+        setInterval(updateWeather, 600000); // 10 minutes
+        setInterval(updateMessage, 5000);
+        setInterval(updateFlightInfo, 5000); // Check every 5 seconds for faster detection
+    </script>
+</body>
+</html>
+

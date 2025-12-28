@@ -1,0 +1,22 @@
+# Use an official Python runtime as a parent image
+FROM python:3.9-slim
+
+# Set the working directory in the container
+WORKDIR /app
+
+# Copy requirements and install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy necessary files
+COPY tv_auto_controller.py .
+COPY samsung_tv_controller.py .
+COPY tv_token.txt* .
+
+# Health check - just check if process is running
+HEALTHCHECK --interval=60s --timeout=10s --retries=3 \
+  CMD python -c "exit(0)" || exit 1
+
+# Run tv_auto_controller.py when the container launches
+CMD ["python", "-u", "tv_auto_controller.py"]
+

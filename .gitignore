@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Generated data files
+flight.json
+flights_history.json
+message.txt
+tv_token.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# Test files (if any)
+# Note: test_flight_send.py is kept as a utility script for manual testing
+temp_*.py
+*_test.py
+
+# OS
+Thumbs.db
+
